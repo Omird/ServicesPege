@@ -1,0 +1,15 @@
+import {redirect} from "next/navigation";
+import {getSession} from "@/lib/auth";
+import {prisma} from "@/lib/prisma";
+import Link from "next/link";
+import {logout} from "./actions";
+const labels:Record<string,string>={NEW:"Nouvelle",CONTACTED:"Contacté",QUOTE_SENT:"Devis envoyé",CONFIRMED:"Confirmée",IN_PROGRESS:"En cours",COMPLETED:"Terminée",CANCELLED:"Annulée"};
+export default async function Admin(){
+ const adminId=await getSession();if(!adminId)redirect("/admin/login");
+ const [total,newCount,cleaning,shopping,requests]=await Promise.all([
+  prisma.serviceRequest.count(),prisma.serviceRequest.count({where:{status:"NEW"}}),
+  prisma.serviceRequest.count({where:{type:"CLEANING"}}),prisma.serviceRequest.count({where:{type:"SHOPPING"}}),
+  prisma.serviceRequest.findMany({include:{client:true},orderBy:{createdAt:"desc"},take:50})
+ ]);
+ return <div className="admin-shell"><header className="admin-top"><div className="container" style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><Link className="brand" style={{color:"white"}} href="/">Services<span>Pege</span> · Admin</Link><form action={logout}><button className="btn secondary">Déconnexion</button></form></div></header><div className="container admin-layout"><aside className="sidebar"><b>Administration</b><Link href="/admin">Vue d’ensemble</Link><a href="#demandes">Demandes</a><a href="#planning">Planning</a><Link href="/">Voir le site</Link></aside><main><h1 style={{fontFamily:"Manrope",color:"var(--navy)"}}>Tableau de bord</h1><p className="muted">Bienvenue dans votre espace ServicesPege.</p><div className="stats"><div className="stat"><small>Total demandes</small><strong>{total}</strong></div><div className="stat"><small>Nouvelles</small><strong>{newCount}</strong></div><div className="stat"><small>Courses & achats</small><strong>{shopping}</strong></div><div className="stat"><small>Ménage</small><strong>{cleaning}</strong></div></div><section className="panel" id="demandes" style={{marginTop:22}}><h2 style={{fontFamily:"Manrope"}}>Dernières demandes</h2><div className="table-wrap"><table><thead><tr><th>Référence</th><th>Client</th><th>Service</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{r.reference}</td><td>{r.client.name}<br/><small>{r.client.phone}</small></td><td>{r.type==="SHOPPING"?"Achats":"Ménage"}</td><td>{r.createdAt.toLocaleDateString("fr-FR")}</td><td><span className="status">{labels[r.status]}</span></td><td><Link href={`/admin/demandes/${r.id}`}>Ouvrir →</Link></td></tr>)}{requests.length===0&&<tr><td colSpan={6}>Aucune demande pour le moment.</td></tr>}</tbody></table></div></section><section className="panel" id="planning"><h2 style={{fontFamily:"Manrope"}}>Planning des interventions</h2><p className="muted">Les rendez-vous confirmés et planifiés apparaîtront ici lorsque le calendrier sera configuré.</p><Link className="btn secondary" href="/admin/planning">Ouvrir le planning</Link></section></main></div></div>;
+}

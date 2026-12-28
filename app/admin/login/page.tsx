@@ -1,0 +1,4 @@
+import {redirect} from "next/navigation";
+import {getSession} from "@/lib/auth";
+import {login} from "../actions";
+export default async function Login({searchParams}:{searchParams:Promise<{error?:string}>}){if(await getSession())redirect("/admin");const p=await searchParams;return <main className="admin-shell" style={{padding:"1px 20px",minHeight:"100vh"}}><div className="login"><div className="brand">Services<span>Pege</span></div><h1>Administration</h1><p className="muted">Connectez-vous pour gérer votre activité.</p>{p.error&&<p className="notice">Identifiants incorrects ou configuration incomplète.</p>}<form action={login}><div className="field"><label>Email</label><input name="email" type="email" required autoComplete="username"/></div><div className="field"><label>Mot de passe</label><input name="password" type="password" required autoComplete="current-password"/></div><button className="btn" style={{width:"100%"}}>Se connecter</button></form></div></main>}
